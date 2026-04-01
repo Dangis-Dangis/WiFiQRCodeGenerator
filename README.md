@@ -1,110 +1,186 @@
 # WiFi QR Code Generator
 
-Windows-first tools to generate scannable Wi‑Fi QR codes: a **simple desktop app** (Tkinter + portable `.exe`) and a **Streamlit web UI** with optional extras (OpenAI SSID stories, MLflow).
+Two tools in one repo that encode Wi‑Fi credentials into **standard QR codes** (`WIFI:T:…;S:…;P:…`) so phones can scan and join the network. **Shared logic** lives in [`shared/core.py`](shared/core.py) (QR image, Windows `netsh` helpers where applicable, ReportLab print PDFs).
 
-## Features (shared)
+| App | Role |
+| --- | --- |
+| **Desktop** (`desktop/`) | Small **Tkinter** UI (Windows‑first): saved‑profile auto‑fill, QR preview, save image, print layout → PDF / printer. Build a **portable folder** with **PyInstaller**. |
+| **Web** (`web/`) | **Streamlit** UI: same core features plus optional **OpenAI** SSID micro‑stories and **MLflow** logging for those calls. |
 
-- **Live QR preview** — updates as you edit SSID, password, security, and hidden flag
-- **Auto-fill from saved networks** — Windows `netsh` saved WLAN profiles (desktop and web)
-- **Print layout** — copies per page (1/2/4/6/9), orientation, labels, instruction line, cut lines; PDF or direct print
-- **Save as image** — PNG, JPEG, or single-page PDF
-- **Security types** — WPA/WPA2, WEP, open networks; hidden SSID support
+---
 
-## Web app (Streamlit)
+## Screenshots
 
-Modern UI and optional **SSID micro-stories** (OpenAI) plus **MLflow** experiment tracking for those generations.
+UIs are saved as PNGs in [`docs/screenshots/`](docs/screenshots/) (**commit both** [`desktop-tkinter.png`](docs/screenshots/desktop-tkinter.png) and [`web-streamlit.png`](docs/screenshots/web-streamlit.png) so GitHub and clones render the table). See [`docs/screenshots/README.md`](docs/screenshots/README.md) to refresh captures.
 
-**Privacy:** Core Wi‑Fi QR and PDF work runs in **Python on the machine where you start Streamlit** (usually your own PC). The browser is only the interface; credentials are not sent to a project-hosted cloud. Optional AI/MLflow features are off by default and documented in the app. For maximum privacy, run Streamlit locally, not on a shared server.
+| Desktop (Tkinter, Windows) | Web (Streamlit in browser) |
+| --- | --- |
+| ![Desktop app: network, QR preview, print layout](docs/screenshots/desktop-tkinter.png) | ![Streamlit WiFi QR Studio](docs/screenshots/web-streamlit.png) |
 
-From the repo root, with `requirements-web.txt` installed:
+---
+
+## Requirements
+
+- **Python 3.10+** recommended (3.8+ may work).
+- **Desktop:** [tkinter](https://docs.python.org/3/library/tkinter.html) (included with most Windows installers).
+- **Dependencies:** see [`requirements-desktop.txt`](requirements-desktop.txt), [`requirements-web.txt`](requirements-web.txt), or [`requirements.txt`](requirements.txt) for the full set.
+
+---
+
+## Quick start (full environment)
+
+From the repository root:
+
+```bash
+python -m venv .venv
+```
+
+**Windows (cmd/PowerShell):**
+
+```bat
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+**macOS / Linux:**
+
+```bash
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+`requirements.txt` pulls in [`requirements-web.txt`](requirements-web.txt), which includes the desktop libraries and the web stack.
+
+---
+
+## Run the desktop app (Tkinter)
+
+**Install (desktop only):**
+
+```bash
+pip install -r requirements-desktop.txt
+```
+
+**Run (always from repo root so `shared` imports resolve):**
+
+```bash
+python desktop/wifi_qr_generator.py
+```
+
+**Linux / macOS helper** (creates `.venv` if missing, installs desktop deps, launches the app):
+
+```bash
+chmod +x run_wifi_qr.sh
+./run_wifi_qr.sh
+```
+
+Saved Wi‑Fi profile auto‑fill uses **Windows `netsh`**; on other OSes you enter SSID/password manually.
+
+---
+
+## Run the web app (Streamlit)
+
+**Install (web stack, includes shared libs):**
+
+```bash
+pip install -r requirements-web.txt
+```
+
+**Run the app (repo root):**
 
 ```bash
 streamlit run web/streamlit_app.py
 ```
 
-Or: `python scripts/run_streamlit_server.py` (or `scripts/run_streamlit.bat` on Windows with `.venv`).
+Default URL: [http://127.0.0.1:8501](http://127.0.0.1:8501)
 
-Secrets: copy `web/.streamlit/secrets.toml.example` to `web/.streamlit/secrets.toml` if you use API keys (see Streamlit docs).
+**Alternative launchers (repo root):**
 
-## Desktop app
+| Method | Command |
+| --- | --- |
+| Python launcher | `python scripts/run_streamlit_server.py` |
+| Windows batch | `scripts\run_streamlit.bat` (uses `.venv` if present) |
 
-Plain Tkinter UI, PyInstaller-friendly. Run from source:
+**Streamlit + MLflow UI** (starts MLflow on port 5000, then Streamlit on 8501; MLflow stops when you exit Streamlit):
 
 ```bash
-pip install -r requirements-desktop.txt
-python desktop/wifi_qr_generator.py
+python scripts/run_streamlit_and_mlflow.py
 ```
 
-### Portable `.exe` (Windows)
+| Windows batch | `scripts\run_streamlit_and_mlflow.bat` |
 
-```
+**Optional API keys (OpenAI, etc.):** copy [`web/.streamlit/secrets.toml.example`](web/.streamlit/secrets.toml.example) to `web/.streamlit/secrets.toml` and follow [Streamlit secrets](https://docs.streamlit.io/develop/concepts/connections/secrets-management) documentation.
+
+**VS Code / Cursor:** **Run and Debug** → pick **WiFi QR · Streamlit …** (module, server script, or Streamlit+MLflow) or **WiFi QR · Desktop …** — see [`.vscode/launch.json`](.vscode/launch.json). **Tasks** → **Streamlit: Run WiFi QR Studio** is in [`.vscode/tasks.json`](.vscode/tasks.json).
+
+---
+
+## Build the Windows desktop executable (PyInstaller)
+
+Produces a **folder** under `dist\WiFiQRCodeGenerator\` you can zip and ship (no Python required on the target PC).
+
+**One step:**
+
+```bat
 build.bat
 ```
 
-Output: `dist\WiFiQRCodeGenerator\`. Zip that folder for distribution.
+**Manual:**
 
-Manual: `pyinstaller wifi_qr_generator.spec --noconfirm --clean`
-
-## Running from source (full dev env)
-
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+```bat
+pip install pyinstaller
+pyinstaller wifi_qr_generator.spec --noconfirm --clean
 ```
 
-- Desktop only: `pip install -r requirements-desktop.txt`
-- Web (includes desktop libs): `pip install -r requirements-web.txt`
+**Output:** `dist\WiFiQRCodeGenerator\WiFiQRCodeGenerator.exe` plus bundled files. Distribute the **entire** `dist\WiFiQRCodeGenerator\` directory.
 
-### Linux / macOS helper
+`build/` and `dist/` are build artifacts (ignored by git); remove them anytime and rebuild.
 
-```bash
-./run_wifi_qr.sh
-```
-
-Installs `requirements-desktop.txt` and launches `desktop/wifi_qr_generator.py` (manual SSID entry; no Windows profile picker).
-
-## Usage
-
-1. Pick a saved Windows profile or enter **SSID**, **password**, **security**, **hidden** as needed.
-2. QR updates automatically; **Save image** or use **Print layout** → **Generate PDF** / **Print directly**.
+---
 
 ## Project layout
 
 ```
 WiFiQRCodeGenerator/
-├── shared/                     # Shared Wi‑Fi / QR / PDF logic
-│   └── core.py
+├── shared/core.py              # Shared Wi‑Fi string, QR, PDF, netsh helpers
 ├── desktop/
-│   ├── wifi_qr_generator.py    # Tkinter entry point
-│   └── assets/icon.ico
+│   ├── wifi_qr_generator.py    # Tkinter entry
+│   └── assets/icon.ico         # Icon + PyInstaller data
 ├── web/
 │   ├── streamlit_app.py
 │   ├── ssid_story.py
 │   ├── story_mlflow.py
-│   └── .streamlit/
-├── wifi_qr_generator.spec      # PyInstaller (desktop)
+│   └── .streamlit/secrets.toml.example
+├── scripts/                    # run_streamlit_*.py and .bat helpers
+├── docs/screenshots/           # README screenshots (PNG)
+├── wifi_qr_generator.spec      # PyInstaller spec
 ├── build.bat
-├── requirements.txt            # Desktop + web
+├── requirements.txt            # Full dev (includes web)
 ├── requirements-desktop.txt
 ├── requirements-web.txt
-├── scripts/                    # Streamlit launchers
-├── assets/icon.ico             # Optional copy; build uses desktop/assets
-├── output/                     # Default output (repo root in dev; next to .exe when frozen)
-└── .vscode/
+├── run_wifi_qr.sh
+├── LICENSE
+└── THIRD_PARTY_LICENSES.txt
 ```
 
-## Requirements
+Generated at runtime (not shipped as source): `output/` (default save folder in dev), `mlruns/` (optional MLflow), `build/` / `dist/` (PyInstaller).
 
-- **Python 3.10+** recommended (3.7+ may work)
-- **tkinter** for desktop (bundled with most Python installs on Windows)
-- See `requirements-*.txt` for packages
+---
+
+## Usage (both apps)
+
+1. Enter **SSID**, **password** (if any), **security** (WPA / WEP / open), and **hidden** if needed—or pick a **saved Windows profile** where supported.
+2. The **QR** updates from the same payload as the PDF/print sheet.
+3. **Save** the QR image or use **Print layout** → **Generate PDF** / **Print** (desktop).
+
+---
 
 ## How it works
 
-Credentials are encoded as `WIFI:T:<type>;S:<ssid>;P:<password>;;` (with `H:true` when hidden). Phone cameras and QR apps recognise this and offer to join the network.
+Payload format: `WIFI:T:<type>;S:<ssid>;P:<password>;;` with `H:true` when the network is hidden. Phone cameras and QR readers treat this as a Wi‑Fi join action.
+
+---
 
 ## License
 
-MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+MIT — see [LICENSE](LICENSE). Third‑party notices: [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
