@@ -1,0 +1,2 @@
+# Full dev environment (desktop + web).
+-r requirements-web.txt
