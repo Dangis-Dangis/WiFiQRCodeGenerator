@@ -1,2 +1,14 @@
+# Streamlit (optional local secrets — keep example in repo)
 .streamlit/secrets.toml
+web/.streamlit/secrets.toml
+
 mlruns/
+build/
+dist/
+output/
+.venv/
+__pycache__/
+*.pyc
+launch.json
+tasks.json
+.vscode/

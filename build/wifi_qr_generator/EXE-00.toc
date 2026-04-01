@@ -70,7 +70,7 @@
  [],
  False,
  False,
- 1775004452,
+ 1775006929,
  [('runw.exe',
    'C:\\Users\\odono\\Documents\\WiFiQRCodeGenerator\\.venv\\Lib\\site-packages\\PyInstaller\\bootloader\\Windows-64bit-intel\\runw.exe',
    'EXECUTABLE')],

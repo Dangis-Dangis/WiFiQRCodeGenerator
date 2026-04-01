@@ -51,8 +51,8 @@ class WiFiQRGenerator:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("WiFi QR Code Generator")
-        self.root.geometry("900x640")
-        self.root.minsize(800, 520)
+        self.root.geometry("920x700")
+        self.root.minsize(820, 580)
         self.root.resizable(True, True)
 
         icon_path = _resource_path(os.path.join("assets", "icon.ico"))
@@ -82,32 +82,46 @@ class WiFiQRGenerator:
         self.setup_ui()
 
     def setup_ui(self) -> None:
-        ttk.Label(self.root, text="WiFi QR Code Generator").pack(pady=(8, 4))
+        # Grid keeps header / body / footer in separate rows so the footer is never squeezed off-screen.
+        self.root.grid_columnconfigure(0, weight=1)
+        self.root.grid_rowconfigure(1, weight=1)
+
+        header = ttk.Frame(self.root)
+        header.grid(row=0, column=0, sticky=tk.EW, padx=12, pady=(14, 8))
+        tk.Label(
+            header,
+            text="WiFi QR Code Generator",
+            font=("Segoe UI", 22, "bold"),
+        ).pack(anchor=tk.CENTER)
 
         content = ttk.Frame(self.root)
-        content.pack(fill=tk.BOTH, expand=True, padx=12, pady=(0, 4))
-
-        footer = ttk.Frame(self.root)
-        footer.pack(pady=(0, 6))
-        ttk.Label(footer, text="\u00a9 2026 Dan O'Donovan  \u00b7").pack(side=tk.LEFT)
-        about_link = ttk.Label(footer, text="License & Attribution", cursor="hand2")
-        about_link.pack(side=tk.LEFT, padx=(4, 0))
-        about_link.bind("<Button-1>", lambda e: self._show_about())
-
+        content.grid(row=1, column=0, sticky=tk.NSEW, padx=12, pady=(0, 6))
         content.columnconfigure(0, weight=1)
         content.columnconfigure(1, weight=1)
         content.rowconfigure(0, weight=1)
 
-        left = ttk.LabelFrame(content, text="Network", padding=8)
-        left.grid(row=0, column=0, sticky=tk.NSEW, padx=(0, 8))
+        left_col = ttk.Frame(content)
+        left_col.grid(row=0, column=0, sticky=tk.NSEW, padx=(0, 8))
+        left_col.rowconfigure(1, weight=1, minsize=240)
+        left_col.columnconfigure(0, weight=1)
 
-        right = ttk.Frame(content)
-        right.grid(row=0, column=1, sticky=tk.NSEW)
-        right.rowconfigure(0, weight=1)
-        right.columnconfigure(0, weight=1)
+        footer = ttk.Frame(self.root)
+        footer.grid(row=2, column=0, sticky=tk.EW, padx=12, pady=(4, 14))
+        ttk.Label(footer, text="\u00a9 2026 Dan O'Donovan  \u00b7").pack(side=tk.LEFT, pady=(2, 0))
+        about_link = ttk.Label(footer, text="License & Attribution", cursor="hand2")
+        about_link.pack(side=tk.LEFT, padx=(6, 0), pady=(2, 0))
+        about_link.bind("<Button-1>", lambda e: self._show_about())
 
-        self._build_left_panel(left)
-        self._build_right_panel(right)
+        network = ttk.LabelFrame(left_col, text="Network", padding=8)
+        network.grid(row=0, column=0, sticky=tk.EW, pady=(0, 8))
+
+        self._build_left_panel(network)
+        self._build_qr_column(left_col)
+
+        print_frame = ttk.LabelFrame(content, text="Print layout", padding=8)
+        print_frame.grid(row=0, column=1, sticky=tk.NSEW)
+        print_frame.columnconfigure(1, weight=1)
+        self._build_print_panel(print_frame)
 
         self.ssid_var.trace_add("write", self._schedule_qr_update)
         self.password_var.trace_add("write", self._schedule_qr_update)
@@ -115,6 +129,7 @@ class WiFiQRGenerator:
         self.hidden_var.trace_add("write", self._schedule_qr_update)
 
         self._refresh_networks()
+        self.root.after_idle(self._render_qr_preview)
 
     def _build_left_panel(self, parent: ttk.Frame) -> None:
         r = 0
@@ -207,31 +222,23 @@ class WiFiQRGenerator:
         self.hidden_edit_btn.pack(side=tk.LEFT, padx=(3, 0))
         self.hidden_edit_btn.pack_forget()
 
-    def _build_right_panel(self, parent: ttk.Frame) -> None:
-        qr_frame = ttk.LabelFrame(parent, text="QR preview", padding=8)
-        qr_frame.grid(row=0, column=0, sticky=tk.NSEW, pady=(0, 8))
+    def _build_qr_column(self, left_col: ttk.Frame) -> None:
+        """Network row 0; QR preview (row 1) with Save top-right and canvas below."""
+        qr_frame = ttk.LabelFrame(left_col, text="QR preview", padding=8)
+        qr_frame.grid(row=1, column=0, sticky=tk.NSEW, pady=(0, 8))
+        qr_frame.columnconfigure(0, weight=1)
+        qr_frame.rowconfigure(1, weight=1)
 
-        qr_container = tk.Frame(qr_frame, bg="white")
-        qr_container.pack(fill=tk.BOTH, expand=True)
-        self.qr_label = tk.Label(
-            qr_container,
-            text="Enter network details\nto generate QR code",
-            bg="white",
-            foreground="#888",
-        )
-        self.qr_label.pack(expand=True)
-        self._qr_container = qr_container
-        qr_container.bind("<Configure>", self._on_qr_container_resize)
+        save_bar = ttk.Frame(qr_frame)
+        save_bar.grid(row=0, column=0, sticky=tk.EW)
+        self.save_btn = ttk.Button(save_bar, text="Save image", command=self.save_qr, state=tk.DISABLED)
+        self.save_btn.pack(side=tk.RIGHT, pady=(0, 6))
 
-        save_frame = ttk.Frame(parent)
-        save_frame.grid(row=1, column=0, sticky=tk.W, pady=(0, 8))
-        self.save_btn = ttk.Button(save_frame, text="Save image", command=self.save_qr, state=tk.DISABLED)
-        self.save_btn.pack(side=tk.LEFT)
+        self._qr_canvas = tk.Canvas(qr_frame, bg="white", highlightthickness=0, bd=0)
+        self._qr_canvas.grid(row=1, column=0, sticky=tk.NSEW)
+        self._qr_canvas.bind("<Configure>", self._on_qr_canvas_configure)
 
-        print_frame = ttk.LabelFrame(parent, text="Print layout", padding=8)
-        print_frame.grid(row=2, column=0, sticky=tk.EW)
-        print_frame.columnconfigure(1, weight=1)
-
+    def _build_print_panel(self, print_frame: ttk.Frame) -> None:
         ttk.Label(print_frame, text="Copies per page:").grid(row=0, column=0, sticky=tk.W, pady=2)
         copies_f = ttk.Frame(print_frame)
         copies_f.grid(row=0, column=1, sticky=tk.W, padx=(8, 0), pady=2)
@@ -297,36 +304,62 @@ class WiFiQRGenerator:
             self.root.after_cancel(self._qr_update_job)
         self._qr_update_job = self.root.after(400, self._auto_generate_qr)
 
-    def _on_qr_container_resize(self, event=None) -> None:
-        if self.current_qr_image is not None:
-            self._render_qr_preview()
+    def _on_qr_canvas_configure(self, event=None) -> None:
+        self._render_qr_preview()
+
+    def _sync_save_button_state(self) -> None:
+        """Enabled only when a QR image is present in the preview (not the placeholder)."""
+        self.save_btn.config(state=tk.NORMAL if self.current_qr_image is not None else tk.DISABLED)
+
+    def _draw_qr_placeholder(self) -> None:
+        self._qr_canvas.delete("all")
+        self._qr_canvas.update_idletasks()
+        cw = self._qr_canvas.winfo_width()
+        ch = self._qr_canvas.winfo_height()
+        if cw < 8 or ch < 8:
+            return
+        self._qr_canvas.create_text(
+            cw // 2,
+            ch // 2,
+            text="Enter network details\nto generate QR code",
+            fill="#888",
+            font=("Segoe UI", 10),
+            justify=tk.CENTER,
+        )
 
     def _render_qr_preview(self) -> None:
+        self._qr_canvas.delete("all")
         if self.current_qr_image is None:
+            self._draw_qr_placeholder()
+            self._sync_save_button_state()
             return
-        cw = self._qr_container.winfo_width()
-        ch = self._qr_container.winfo_height()
-        if cw < 10 or ch < 10:
+        self._qr_canvas.update_idletasks()
+        cw = self._qr_canvas.winfo_width()
+        ch = self._qr_canvas.winfo_height()
+        if cw < 12 or ch < 12:
+            self.root.after(30, self._render_qr_preview)
             return
-        size = min(cw, ch) - 20
-        size = max(size, 80)
+        # Fit the full square inside the canvas — never force a minimum edge larger than the viewport
+        # (max(..., 64) caused a 64px-tall image to be drawn in a ~30px-tall canvas → vertical clipping).
+        margin = 16
+        avail_w = cw - 2 * margin
+        avail_h = ch - 2 * margin
+        size = min(avail_w, avail_h)
+        if size < 8:
+            self.root.after(30, self._render_qr_preview)
+            return
         img_resized = self.current_qr_image.resize((size, size), Image.Resampling.LANCZOS)
         photo = ImageTk.PhotoImage(img_resized)
-        self.qr_label.config(image=photo, text="")
-        self.qr_label.image = photo
+        self._qr_canvas.image = photo
+        self._qr_canvas.create_image(cw // 2, ch // 2, image=photo, anchor=tk.CENTER)
+        self._sync_save_button_state()
 
     def _auto_generate_qr(self) -> None:
         self._qr_update_job = None
         ssid = self.ssid_var.get().strip()
         if not ssid:
-            self.qr_label.config(
-                image="",
-                text="Enter network details\nto generate QR code",
-                foreground="#888",
-            )
-            self.qr_label.image = None
             self.current_qr_image = None
-            self.save_btn.config(state=tk.DISABLED)
+            self._render_qr_preview()
             return
         try:
             wifi_string = generate_wifi_string(
@@ -337,10 +370,9 @@ class WiFiQRGenerator:
             )
             self.current_qr_image = create_qr_image(wifi_string)
             self._render_qr_preview()
-            self.save_btn.config(state=tk.NORMAL)
         except Exception:
             self.current_qr_image = None
-            self.save_btn.config(state=tk.DISABLED)
+            self._render_qr_preview()
 
     def _refresh_networks(self) -> None:
         profiles = get_wifi_profiles()

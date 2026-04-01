@@ -2,7 +2,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Run app: Streamlit (WiFi QR Studio)",
+            "name": "WiFi QR · Streamlit (web/streamlit_app.py)",
             "type": "debugpy",
             "request": "launch",
             "module": "streamlit",
@@ -14,42 +14,61 @@
             ],
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
-            "justMyCode": true
+            "justMyCode": true,
+            "env": {
+                "PYTHONUNBUFFERED": "1",
+                "STREAMLIT_BROWSER_GATHER_USAGE_STATS": "false"
+            }
         },
         {
-            "name": "Run app: Streamlit (launcher script)",
+            "name": "WiFi QR · Streamlit (scripts/run_streamlit_server.py)",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/scripts/run_streamlit_server.py",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
-            "justMyCode": true
+            "justMyCode": true,
+            "env": {
+                "PYTHONUNBUFFERED": "1",
+                "STREAMLIT_BROWSER_GATHER_USAGE_STATS": "false"
+            }
         },
         {
-            "name": "Run app: Streamlit + MLflow UI (launcher script)",
+            "name": "WiFi QR · Streamlit + MLflow (scripts/run_streamlit_and_mlflow.py)",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/scripts/run_streamlit_and_mlflow.py",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
-            "justMyCode": true
+            "justMyCode": true,
+            "env": {
+                "PYTHONUNBUFFERED": "1",
+                "STREAMLIT_BROWSER_GATHER_USAGE_STATS": "false"
+            }
         },
         {
-            "name": "Desktop: WiFi QR (Tkinter)",
+            "name": "WiFi QR · Desktop (desktop/wifi_qr_generator.py)",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/desktop/wifi_qr_generator.py",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
-            "justMyCode": true
+            "justMyCode": true,
+            "env": {
+                "PYTHONUNBUFFERED": "1"
+            }
         },
         {
-            "name": "Python: Current File",
+            "name": "Python · Current file",
             "type": "debugpy",
             "request": "launch",
             "program": "${file}",
             "cwd": "${workspaceFolder}",
-            "console": "integratedTerminal"
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env": {
+                "PYTHONUNBUFFERED": "1"
+            }
         }
     ]
 }
