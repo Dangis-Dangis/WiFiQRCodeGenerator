@@ -279,9 +279,10 @@ def generate_print_pdf(
                 text_x = cx + cell_w / 2
                 text_y = qr_y - line_spacing - label_font_size
                 for label, value in text_entries:
-                    c.setFont("Helvetica", label_font_size)
-                    c.setFillColorRGB(0.4, 0.4, 0.4)
-                    c.drawCentredString(text_x, text_y, label)
+                    # Print-first labels: smaller caps + bold black (values stay large bold below).
+                    c.setFont("Helvetica-Bold", label_font_size)
+                    c.setFillColorRGB(0, 0, 0)
+                    c.drawCentredString(text_x, text_y, label.upper())
                     text_y -= value_font_size + line_spacing
                     c.setFont("Helvetica-Bold", value_font_size)
                     c.setFillColorRGB(0, 0, 0)
